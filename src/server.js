@@ -1,52 +1,50 @@
 const express = require("express");
-const mongoose = require("mongoose");
 
 const app = express();
 app.use(express.json());
 
-// TODO: replace with your own MongoDB connection string
-mongoose.connect("mongodb://127.0.0.1:27017/url_shortener");
+// Fake DB (RAM)
+let urls = [];
 
-const urlSchema = new mongoose.Schema({
-  originalUrl: String,
-  shortCode: String,
-  clicks: { type: Number, default: 0 },
-});
-
-const Url = mongoose.model("Url", urlSchema);
-
+// CREATE
 app.post("/api/urls", async (req, res) => {
-  const newUrl = await Url.create({
+  const newUrl = {
+    _id: Date.now().toString(),
     originalUrl: req.body.originalUrl,
     shortCode: req.body.shortCode,
-  });
+    clicks: 0,
+  };
+
+  urls.push(newUrl);
 
   res.json(newUrl);
 });
 
+// GET ALL
 app.get("/api/urls", async (req, res) => {
-  const urls = await Url.find();
   res.json(urls);
 });
 
+// GET BY ID
 app.get("/api/urls/:id", async (req, res) => {
-  const url = await Url.findById(req.params.id);
+  const url = urls.find(u => u._id === req.params.id);
   res.json(url);
 });
 
+// REDIRECT
 app.get("/:shortCode", async (req, res) => {
-  const url = await Url.findOne({ shortCode: req.params.shortCode });
+  const url = urls.find(u => u.shortCode === req.params.shortCode);
 
   if (!url) {
     return res.send("Not found");
   }
 
   url.clicks += 1;
-  await url.save();
 
   res.redirect(url.originalUrl);
 });
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
+// ⚠️ SỬA PORT (RẤT QUAN TRỌNG)
+app.listen(process.env.PORT || 3000, () => {
+  console.log("Server running");
 });
